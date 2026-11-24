@@ -19,7 +19,8 @@
     "build:deck": "node scripts/build-deck.mjs",
     "build": "tsc -p tsconfig.json",
     "sweep": "tsx src/engine/sweep.ts",
-    "stress": "tsx src/engine/stress.ts"
+    "stress": "tsx src/engine/stress.ts",
+    "walkfwd": "tsx src/engine/walkforward.ts"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
