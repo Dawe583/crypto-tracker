@@ -2,7 +2,7 @@
 
 ### Hosted crypto deck
 
-Vercel serves the deck at `/` and `/deck`. For the [hosted paper engine](deploy/DEPLOY.md#vercel-paper-engine-and-deck), leave `ENGINE_API_ORIGIN` unset: Supabase Cron calls the Vercel engine, which saves simulated positions and fills in Supabase. The deck reads that state through its authenticated Vercel API. The whale, pool, and gold monitors do not run in this setup.
+Vercel serves the deck at `/` and `/deck`. For the [hosted paper engine](deploy/DEPLOY.md#vercel-paper-engine-and-deck), leave `ENGINE_API_ORIGIN` unset: an external cron calls the Vercel engine, which saves simulated positions and fills in Appwrite TablesDB (or the legacy Supabase backend). The deck reads that state through its authenticated Vercel API. The whale, pool, and gold monitors do not run in this setup.
 
 New paper entries use a [Hummingbot-derived MACD/Bollinger strategy](docs/PAPER_STRATEGY.md). Historical replay did not establish a profitable edge; the default is for paper observation only, not live trading.
 

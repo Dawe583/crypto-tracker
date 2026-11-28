@@ -79,43 +79,56 @@ cd ~/crypto-tracker && git pull && npm ci && sudo systemctl restart whale-tracke
 
 # Vercel paper engine and deck
 
-Use the existing Vercel project and a dedicated Supabase project. Supabase
-Cron calls the Vercel function every minute, including on Vercel Hobby.
-The runner uses public exchange candles and simulated fills only. It does not
+Use the existing Vercel project with Appwrite TablesDB as the paper-engine
+store. An external scheduler calls the Vercel function every minute. The
+runner uses public exchange candles and simulated fills only. It does not
 start the chain listener or Gold RWA monitor, or offer a remote stop action.
 
-1. Apply the checked-in Supabase migration using the authorized database
-   release workflow (or `supabase db push` against the linked project).
-2. In **Production** on Vercel, set the server-only variables:
+1. In Appwrite, create database `paper_engine` with:
+   - table `state`: integer `slot` and `seq`, string(128) `hash`, optional
+     longtext `checkpoint`, required longtext `deck`; create row `singleton`
+     with `slot=-1`, `seq=-1`, `hash='GENESIS'`, empty checkpoint, `deck='{}'`.
+   - table `ledger`: integer `seq` and `ts`, string(32) `type`, string(128)
+     `prevHash` and `hash`, required longtext `payload`.
+   Keep table permissions empty; only the server API key should access them.
+2. Create a narrowly scoped project API key with `databases.read`,
+   `rows.read`, and `rows.write`.
+3. In **Production** on Vercel, set the server-only variables:
 
    | Variable | Purpose |
    | --- | --- |
-   | `SUPABASE_URL` | Supabase project HTTPS origin |
-   | `SUPABASE_SECRET_KEY` | Supabase server-side `sb_secret_…` key |
-   | `CRON_SECRET` | Random bearer secret shared only with Supabase Cron |
+   | `APPWRITE_ENDPOINT` | Appwrite `/v1` HTTPS endpoint |
+   | `APPWRITE_PROJECT_ID` | Appwrite project ID |
+   | `APPWRITE_DATABASE_ID` | `paper_engine` |
+   | `APPWRITE_API_KEY` | Narrowly scoped server key from step 2 |
+   | `CRON_SECRET` | Random bearer secret shared only with the scheduler |
    | `API_TOKEN` | Different random token given to authorized deck viewers |
 
-   Leave `ENGINE_API_ORIGIN` unset for the same-deployment reads. Do not
-   copy production credentials into Preview or into the static deck.
-3. Deploy through the project's release workflow. Keep the production cron
-   URL reachable from Supabase; the endpoint checks its own bearer token.
-4. In Supabase, enable [Cron](https://supabase.com/docs/guides/cron/quickstart)
-   and [pg_net](https://supabase.com/docs/guides/database/extensions/pg_net).
-   In [Vault](https://supabase.com/docs/guides/database/vault), add
-   `paper_engine_cron_url` (the production HTTPS URL ending in
-   `/api/cron/paper-engine`) and `paper_engine_cron_secret` (the same value as
-   `CRON_SECRET`). Run [the scheduling SQL](../supabase/schedule-paper-engine.sql)
-   as the database administrator. Never paste the bearer secret into SQL
-   Editor or job definitions.
-5. Confirm a 200 response with `committed: true` in the `pg_net` responses
-   or a fresh authenticated snapshot with a recent `cycleAt`. Confirm the
-   deck leaves demo mode after entering its separate read token. A successful
-   Cron job alone means the HTTP request was queued, not that the engine
-   committed.
+   Leave `ENGINE_API_ORIGIN` unset for same-deployment reads. Do not copy
+   production credentials into Preview or into the static deck.
+4. Deploy through the project's release workflow. Deploy
+   [the Appwrite scheduler function](../appwrite/paper-cron/index.js) on a
+   one-minute Appwrite schedule. Set its secret variables
+   `PAPER_ENGINE_CRON_URL` (production HTTPS URL ending in
+   `/api/cron/paper-engine`) and `PAPER_ENGINE_CRON_SECRET` (the same value as
+   `CRON_SECRET`). Never put the bearer secret in code or a public job
+   definition.
+5. Confirm a 200 response with `committed: true`, then a fresh authenticated
+   snapshot with a recent `cycleAt`. Confirm the deck leaves demo mode after
+   entering its separate read token. A successful scheduler job alone means
+   only that the HTTP request was accepted, not that the engine committed.
 
-Postgres commits the position and risk checkpoint, deck snapshot and ledger
-batch together; an overlapping job cannot append to an old head. Check the
-Vercel function logs if the snapshot stops updating. The deck falls back
-to labeled demo data when there is no first cycle or the last cycle is more
-than five minutes old. Monitor Supabase database growth: the paper ledger
-is append-only and is not automatically pruned.
+Appwrite commits the position and risk checkpoint, deck snapshot and ledger
+batch in one transaction; an overlapping job cannot commit on an old head.
+Check the Vercel function logs if the snapshot stops updating. The deck falls
+back to labeled demo data when there is no first cycle or the last cycle is
+more than five minutes old. Monitor Appwrite row usage and database growth:
+the paper ledger is append-only and is not automatically pruned.
+
+## Legacy Supabase backend
+
+The Supabase migration and cron SQL remain available for the older backend.
+When `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, and `APPWRITE_API_KEY` are
+set, Appwrite takes precedence; otherwise `SUPABASE_URL` and
+`SUPABASE_SECRET_KEY` select the legacy Postgres RPC store. Do not run both
+backends against the same production deployment.
