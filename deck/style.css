@@ -229,7 +229,69 @@ canvas { display: block; }
 .regime-rows .rrow { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--grid); font-size: 10px; }
 .regime-rows .rrow label { color: var(--dim); font-size: 9px; letter-spacing: .5px; }
 
-@media (min-width: 1800px) { .r1 { grid-template-columns: 340px minmax(0,1fr) 340px; } .brain-stage { min-height: 580px; } }
+
+@media (min-width: 1800px) {
+  .topbar .cell { padding: 10px 16px; min-width: 82px; }
+  .topbar .brand { padding: 10px 16px; }
+  .desk-controls { padding: 8px 12px; }
+  .wire { min-height: 38px; }
+  .demo-banner { margin: 8px 16px; padding: 7px 12px; }
+  .market-rail { margin: 10px 16px; gap: 8px; }
+  .market-quote { padding: 10px 12px; gap: 8px; }
+  .market-quote strong { font-size: 17px; }
+  .quote-wave { display: none; }
+  main { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); grid-template-rows: repeat(2,minmax(0,1fr)); gap: 10px; height: calc(100vh - 330px); min-height: 500px; padding: 0 16px; }
+  .row { display: contents; }
+  .panel { min-height: 0; padding: 12px; overflow: auto; scrollbar-width: thin; }
+  .brain-panel { grid-column: span 2; overflow: hidden; }
+  .tape-panel { grid-column: span 2; overflow: hidden; }
+  .scanner-panel { grid-column: span 2; }
+  .ptitle { padding-bottom: 7px; margin-bottom: 8px; font-size: 10px; }
+  .ptitle:not(:first-child) { margin-top: 10px; }
+  .brain-title > span:first-child { font-size: 19px; }
+  .brain-stage { min-height: 0; }
+  .pipeline { margin-top: 7px; padding-top: 7px; }
+  .pipe-node { padding: 5px 0; gap: 3px; }
+  .pipe-node span { font-size: 8px; }
+  .agent-detail { min-height: 20px; padding: 5px 4px 0; font-size: 8px; }
+  .bignav { font-size: 31px; margin-top: 6px; }
+  .navdelta { margin: 4px 0 7px; }
+  #navChart { height: 76px; }
+  .biasrow { margin: 7px 0; }
+  .stats4 { padding: 8px 0; margin-top: 8px; }
+  #cortexList { max-height: 88px; }
+  #cortexList .crow { padding: 5px 0; }
+  .instrument + .instrument { margin-top: 9px; }
+  #modelRows .mrow, #kellyBox .krow { padding: 3px 0; font-size: 10px; }
+  #membrane, #weights { height: 48px; }
+  #rotation { height: 96px; }
+  #pricer { height: 98px; }
+  #calcium { height: 86px; }
+  #cortex { height: 88px; }
+  .bigprice { padding-bottom: 7px; }
+  .bigprice b { font-size: 28px; }
+  .tape-body { height: auto; min-height: 0; gap: 10px; }
+  .book { width: 116px; font-size: 9px; }
+  .ind-chips { gap: 3px; margin-top: 8px; }
+  .chip { padding: 5px; font-size: 8px; }
+  .sym-tabs { margin-top: 8px; }
+  .sym-tabs button { min-height: 28px; padding: 5px 8px; font-size: 10px; }
+  .thoughts, .trace { font-size: 9px; line-height: 1.45; }
+  .thoughts div, .trace div { padding: 5px 0; }
+  .breadth-strip { margin-bottom: 7px; }
+  .breadth-strip div { padding: 5px; }
+  .breadth-strip b { font-size: 12px; }
+  .scanner-table .srow { padding: 4px 0; font-size: 9px; }
+  .indicator-grid { gap: 3px; }
+  .indicator-grid .irow { padding: 4px 5px; font-size: 8px; }
+  .volume-profile { gap: 2px; }
+  .volume-profile .vrow { grid-template-columns: 48px 1fr 28px; }
+  .corr-matrix span { padding: 3px 2px; }
+  .regime-rows .rrow { padding: 4px 0; font-size: 9px; }
+  .deck-footer { margin: 10px 16px; padding-top: 8px; }
+}
+
+@media (min-width: 1800px) { .r1 { grid-template-columns: 340px minmax(0,1fr) 340px; } }
 @media (max-width: 1400px) { .topbar .cell { padding: 12px 14px; min-width: 82px; } .topbar .brand { min-width: 240px; } .desk-controls { gap: 8px; padding: 10px 12px; } .r1 { grid-template-columns: 260px minmax(0,1fr) 270px; } .panel { padding: 14px; } .market-quote { padding: 14px 12px; } .market-quote strong { font-size: 17px; } .bignav { font-size: 39px; } }
 @media (max-width: 1180px) {
   .r3 { grid-template-columns: repeat(2,minmax(0,1fr)); } .scanner-panel { grid-column: 1/-1; }
