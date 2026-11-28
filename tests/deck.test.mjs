@@ -57,6 +57,31 @@ test('late market response cannot overwrite the newer selection or its candles',
   assert.equal(app.run('STATE.candles.BTCUSDT'), undefined);
 });
 
+
+test('live scanner, indicator matrix, volume profile, and correlations use candle data', () => {
+  const candles = (start, drift) => Array.from({ length: 70 }, (_, i) => {
+    const close = start + i * drift;
+    return { t: i * 60_000, o: close - drift, h: close + Math.abs(drift) + 1, l: close - Math.abs(drift) - 1, c: close, v: 100 + (i % 7) * 12 };
+  });
+  const btc = candles(100, 1.2), eth = candles(50, .8);
+  const app = runtime();
+  app.run(`STATE.scanner.BTCUSDT = ${JSON.stringify(btc)}; STATE.scanner.ETHUSDT = ${JSON.stringify(eth)};`);
+  const metrics = app.run(`marketMetrics(STATE.scanner.BTCUSDT)`);
+  assert.ok(metrics.roc5 > 0);
+  assert.ok(metrics.roc15 > metrics.roc5);
+  assert.ok(metrics.mfi > 50);
+  assert.ok(metrics.er > .9);
+  app.run('renderMarketScanner()');
+  assert.match(app.elements.get('scannerRows').innerHTML, /BTC/);
+  assert.match(app.elements.get('scannerRows').innerHTML, /VOL×/);
+  assert.match(app.elements.get('indicatorMatrix').innerHTML, /CCI20/);
+  assert.match(app.elements.get('indicatorMatrix').innerHTML, /EFFICIENCY/);
+  assert.match(app.elements.get('volumeProfile').innerHTML, /vbar/);
+  assert.match(app.elements.get('correlationMatrix').innerHTML, /1\.00/);
+  assert.match(app.elements.get('regimeRows').innerHTML, /PRIMARY REGIME/);
+  assert.match(app.elements.get('marketBreadth').innerHTML, /DATA READY/);
+});
+
 test('hidden and paused frames do not advance visual time', () => {
   const app = runtime();
   app.run('frame(1000)');
