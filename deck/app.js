@@ -374,11 +374,11 @@ function renderStatic() {
   renderFeed('thoughts', 40, (d) =>
     `<span class="t">${utc(d.ts)}</span>
      <b style="color:${stageColor(d)}">${esc(d.strategy)}</b> ${esc(d.action.toUpperCase())} ${esc(d.symbol.replace('USDT', ''))}
-     <span class="dim">${(d.confidence * 100) | 0}%</span>${d.vetoed ? ` <span class="amb">VETO ${esc(d.vetoed)}</span>` : ''}`);
+     <span class="dim">${(d.confidence * 100) | 0}%</span>${executionDetails(d)}${d.vetoed ? ` <span class="amb">VETO ${esc(d.vetoed)}</span>` : ''}`);
 
   renderFeed('trace', 50, (d) =>
     `<span class="tm">${utc(d.ts)}</span>
-     <span style="color:${stageColor(d)}">■</span> ${esc(d.strategy)} → ${esc(d.action)}${d.vetoed ? ' (veto)' : ''} — ${esc(d.reason)}`);
+     <span style="color:${stageColor(d)}">■</span> ${esc(d.strategy)} → ${esc(d.action)}${d.vetoed ? ' (veto)' : ''} — ${esc(d.reason)}${executionDetails(d)}`);
 
   $('rotLegend').innerHTML = STATE.strats.map((s, i) =>
     `<span><i style="background:${STRAT_COLORS[i % STRAT_COLORS.length]}"></i>${esc(s.name)}${s.enabled ? '' : ' (off)'}</span>`).join('');
@@ -390,6 +390,14 @@ function renderStatic() {
   $('wireMsg').textContent = `LIVE WIRE — ${wire} · whale signals ${STATE.whales ?? 'unavailable'} · new pools ${STATE.pools ?? 'unavailable'}`;
   if (demoMode) $('wireMsg').textContent = `${publicFeed ? 'PUBLIC EXCHANGE MARKET DATA' : 'WAITING FOR PUBLIC MARKET DATA'} · portfolio, positions and decisions are simulated · no live engine connected`;
   if (cached) $('wireMsg').textContent = `CACHED QUOTES · ${$('wireMsg').textContent}`;
+}
+
+function executionDetails(d) {
+  const out = [];
+  if (Number.isFinite(d.price)) out.push(`<span class="dim">@ ${fmt$(d.price, d.price < 1 ? 4 : 2)}</span>`);
+  if (Number.isFinite(d.usd)) out.push(`<span class="dim">size ${fmt$(d.usd, 2)}</span>`);
+  if (Number.isFinite(d.pnlUsd)) out.push(`<span class="${cls(d.pnlUsd)}">PNL ${fmt$(d.pnlUsd, 2)}</span>`);
+  return out.length ? ` ${out.join(' ')}` : '';
 }
 
 function renderFeed(id, limit, template) {

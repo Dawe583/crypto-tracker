@@ -415,6 +415,16 @@ test('engine-controlled text is escaped before insertion into HTML feeds', () =>
   assert.doesNotMatch(app.elements.get('rotLegend').innerHTML, /<img/);
 });
 
+test('decision feeds expose execution price size and closing pnl', () => {
+  const app = runtime();
+  app.run(`loadDemo();
+    STATE.decisions = [{ strategy: 'roc_momentum', symbol: 'BTCUSDT', action: 'sell', confidence: 1, reason: 'max hold reached', price: 59230.12563, usd: 99.92, pnlUsd: -0.278, ts: 1 }];
+    renderStatic()`);
+  assert.match(app.elements.get('thoughts').children[0].innerHTML, /@ \$59,230\.13/);
+  assert.match(app.elements.get('thoughts').children[0].innerHTML, /size \$99\.92/);
+  assert.match(app.elements.get('trace').children[0].innerHTML, /PNL \$-0\.28/);
+});
+
 test('profit display uses the engine daily baseline and labels legacy totals distinctly', () => {
   const app = runtime();
   app.run('loadDemo(); demoMode = false; Object.assign(STATE.snap, { equityUsd: 10100, realizedUsd: 500, unrealizedUsd: 50, dayStartEquityUsd: 10000 }); renderStatic()');

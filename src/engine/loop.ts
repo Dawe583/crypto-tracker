@@ -114,6 +114,9 @@ export function createPaperEngine(options: {
       if (fill) {
         stopped.add(`${p.strategy}|${p.symbol}`);
         recordFill(fill);
+        const rec: DecisionRecord = { strategy: p.strategy, symbol: p.symbol, action: 'sell', confidence: 1, reason, price: fill.price, usd: fill.usd, pnlUsd: fill.pnlUsd, ts: now };
+        append('decision', rec);
+        state.decisions.unshift(rec);
         logger.info({ symbol: p.symbol, strategy: p.strategy, pnl: fill.pnlUsd }, 'position closed');
       }
     }
@@ -184,7 +187,12 @@ export function createPaperEngine(options: {
             const p = portfolio.positions.get(key);
             const price = slippedPrice(feed.price, 'sell', MANAGED_SLIPPAGE_BPS);
             const fill = portfolio.close(i.strategy, symbol, price, config.engine.feePct, i.reason, now);
-            if (fill) recordFill(fill);
+            if (fill) {
+              recordFill(fill);
+              rec.price = fill.price;
+              rec.usd = fill.usd;
+              rec.pnlUsd = fill.pnlUsd;
+            }
             rec.vetoed = fill ? undefined : 'no position to close';
             append('decision', rec);
             state.decisions.unshift(rec);
@@ -208,6 +216,8 @@ export function createPaperEngine(options: {
           const fill = portfolio.open({ ...i, sizeUsd }, price, config.engine.feePct, now);
           if (fill) {
             recordFill(fill);
+            rec.price = fill.price;
+            rec.usd = fill.usd;
             append('decision', rec);
             state.decisions.unshift(rec);
             logger.info({ symbol, strategy: i.strategy, usd: fill.usd }, 'position opened');
