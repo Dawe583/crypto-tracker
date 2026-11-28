@@ -241,7 +241,9 @@ test('the snapshot requires a fresh cycle and does not require an Origin header'
   });
   const request = () => hostedRead(new URL('https://deck.invalid/api/engine/snapshot'), 'GET', 'Bearer read-test');
   assert.equal((await request()).status, 503);
-  snapshot = { cycleAt: new Date(Date.now() - 360_000).toISOString(), equityUsd: 10_000 };
+  snapshot = { cycleAt: new Date(Date.now() - 6 * 60_000).toISOString(), equityUsd: 10_000 };
+  assert.equal((await request()).status, 200);
+  snapshot = { cycleAt: new Date(Date.now() - 16 * 60_000).toISOString(), equityUsd: 10_000 };
   assert.equal((await request()).status, 503);
   snapshot = { cycleAt: new Date().toISOString(), equityUsd: 10_000 };
   assert.deepEqual(await request(), { status: 200, body: { ...snapshot, halted: false } });

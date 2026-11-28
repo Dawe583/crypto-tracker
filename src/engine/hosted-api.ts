@@ -15,6 +15,7 @@ const authorized = (given: string | undefined, secret: string | undefined) => {
 };
 
 
+const HOSTED_SNAPSHOT_MAX_AGE_MS = 15 * 60_000;
 const HOSTED_CANDLE_WINDOW = 120;
 const HOSTED_CANDLE_CACHE_MS = 20_000;
 const candleCache = new Map<string, { at: number; feed: Feed | null }>();
@@ -60,7 +61,7 @@ export async function hostedRead(url: URL, method?: string, authorization?: stri
         const snapshot = await store.read('snapshot') as EngineSnapshot | null;
         if (!snapshot) return failure(503, 'Waiting for the first paper cycle');
         const cycleAt = Date.parse(snapshot.cycleAt);
-        if (!Number.isFinite(cycleAt) || Date.now() - cycleAt > 300_000) {
+        if (!Number.isFinite(cycleAt) || Date.now() - cycleAt > HOSTED_SNAPSHOT_MAX_AGE_MS) {
           return failure(503, 'Last paper cycle is stale');
         }
         return reply(200, { ...snapshot, halted: false });
