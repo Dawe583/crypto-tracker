@@ -108,7 +108,9 @@ test('restores the trailing high-water mark and does not reuse the signal candle
   assert.equal(JSON.parse(fill!.payload).reason, 'trailing stop');
   assert.equal(await runHostedCycle(store, 4, refresh(100), [managed]), true);
   assert.equal(writes[3].p_checkpoint.portfolio.positions.length, 0);
-  assert.equal(writes[3].p_deck.decisions.length, 1);
+  assert.equal(writes[3].p_deck.decisions.length, 2);
+  assert.equal(writes[3].p_deck.decisions[0].action, 'sell');
+  assert.equal(writes[3].p_deck.decisions[0].reason, 'trailing stop');
 });
 
 test('a disabled strategy can wind down an existing position in a removed market', async (t) => {

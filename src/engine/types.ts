@@ -61,6 +61,9 @@ export interface DecisionRecord {
   confidence: number;
   reason: string;
   vetoed?: string; // risk veto reason, if rejected
+  price?: number;
+  usd?: number;
+  pnlUsd?: number;
   ts: number;
 }
 

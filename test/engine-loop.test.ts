@@ -132,8 +132,9 @@ test('unmanaged protective exits use adverse slippage', async () => {
   const feed: Feed = { candles: [...completed, forming], price: 100, source: 'binance', lastFetch: forming.t + 30_000, requestedAt: forming.t + 30_000 };
   const fixture: Strategy = { name: 'protective-slip-fixture', description: '', defaults: {}, evaluate: () => [] };
   const records: [string, any][] = [];
+  const state = { snapshot: null, decisions: [], halted: false };
   const engine = createPaperEngine({
-    state: { snapshot: null, decisions: [], halted: false },
+    state,
     append: (type, data) => { records.push([type, data]); },
     refresh: async () => feed,
     signals: () => ({ whaleBuys: 0, newPools: 0, goldSpread: {} }),
@@ -144,6 +145,10 @@ test('unmanaged protective exits use adverse slippage', async () => {
   const exit = records.find(([type, data]) => type === 'fill' && data.side === 'sell')?.[1];
   assert.equal(exit.reason, 'max hold reached');
   assert.ok(Math.abs(exit.price - 99.97) < 1e-9);
+  const decision = records.find(([type, data]) => type === 'decision' && data.action === 'sell')?.[1];
+  assert.equal(decision?.reason, 'max hold reached');
+  assert.equal(state.decisions[0]?.action, 'sell');
+  assert.equal(state.decisions[0]?.reason, 'max hold reached');
 });
 
 test('unmanaged paper fills use adverse slippage on both entry and exit', async () => {
