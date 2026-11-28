@@ -25,7 +25,7 @@
     "dotenv": "^16.4.5",
     "node-appwrite": "^32.5.0",
     "pino": "^9.5.0",
-    "viem": "^2.21.0"
+    "viem": "^2.58.6"
   },
   "devDependencies": {
     "@types/node": "^22.7.0",
