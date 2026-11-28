@@ -122,7 +122,7 @@ Appwrite commits the position and risk checkpoint, deck snapshot and ledger
 batch in one transaction; an overlapping job cannot commit on an old head.
 Check the Vercel function logs if the snapshot stops updating. The deck falls
 back to labeled demo data when there is no first cycle or the last cycle is
-more than five minutes old. Monitor Appwrite row usage and database growth:
+more than fifteen minutes old. Monitor Appwrite row usage and database growth:
 the paper ledger is append-only and is not automatically pruned.
 
 ## Legacy Supabase backend
