@@ -26,6 +26,8 @@ type Commit = {
   p_records: PersistedRecord[];
 };
 
+const HOSTED_DECK_DECISION_LIMIT = 100;
+
 export const hostedStrategies = () => loadStrategies(strategyConfig);
 
 export function createHostedStore(env: NodeJS.ProcessEnv = process.env) {
@@ -100,7 +102,7 @@ export async function runHostedCycle(
     p_checkpoint: checkpoint,
     p_deck: {
       snapshot: state.snapshot,
-      decisions: state.decisions,
+      decisions: state.decisions.slice(0, HOSTED_DECK_DECISION_LIMIT),
     },
     p_records: records,
   });
