@@ -80,7 +80,8 @@ cd ~/crypto-tracker && git pull && npm ci && sudo systemctl restart whale-tracke
 # Vercel paper engine and deck
 
 Use the existing Vercel project with Appwrite TablesDB as the paper-engine
-store. An external scheduler calls the Vercel function every minute. The
+store. An external scheduler calls the Vercel function on a five-minute
+schedule. The
 runner uses public exchange candles and simulated fills only. It does not
 start the chain listener or Gold RWA monitor, or offer a remote stop action.
 
