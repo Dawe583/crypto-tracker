@@ -106,13 +106,12 @@ start the chain listener or Gold RWA monitor, or offer a remote stop action.
 
    Leave `ENGINE_API_ORIGIN` unset for same-deployment reads. Do not copy
    production credentials into Preview or into the static deck.
-4. Deploy through the project's release workflow. Deploy
-   [the Appwrite scheduler function](../appwrite/paper-cron/index.js) on a
-   one-minute Appwrite schedule. Set its secret variables
-   `PAPER_ENGINE_CRON_URL` (production HTTPS URL ending in
-   `/api/cron/paper-engine`) and `PAPER_ENGINE_CRON_SECRET` (the same value as
-   `CRON_SECRET`). Never put the bearer secret in code or a public job
-   definition.
+4. Deploy through the project's release workflow. In GitHub, add repository
+   secret `PAPER_ENGINE_CRON_SECRET` with the same value as `CRON_SECRET`; the
+   checked-in `paper-engine-cron` Actions workflow posts to the production
+   `/api/cron/paper-engine` endpoint on GitHub Actions’ five-minute schedule. Optionally set repository
+   variable `PAPER_ENGINE_CRON_URL` when using another production host. Never
+   put the bearer secret in code or workflow YAML.
 5. Confirm a 200 response with `committed: true`, then a fresh authenticated
    snapshot with a recent `cycleAt`. Confirm the deck leaves demo mode after
    entering its separate read token. A successful scheduler job alone means
