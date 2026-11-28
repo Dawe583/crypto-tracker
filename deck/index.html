@@ -100,6 +100,27 @@
         </div>
       </div>
     </section>
+
+    <section class="row r3">
+      <div class="panel scanner-panel">
+        <div class="ptitle">MARKET SCANNER — REAL-TIME TECHNICALS <span class="right dim">all configured markets</span></div>
+        <div id="marketBreadth" class="breadth-strip"></div>
+        <div id="scannerRows" class="scanner-table"></div>
+      </div>
+      <div class="panel indicator-panel">
+        <div class="ptitle">INDICATOR MATRIX — <span id="matrixSym">SELECTED MARKET</span> <span class="right dim">computed from candles</span></div>
+        <div id="indicatorMatrix" class="indicator-grid"></div>
+        <div class="ptitle" style="margin-top:14px">VOLUME PROFILE <span class="right dim">last 90 candles</span></div>
+        <div id="volumeProfile" class="volume-profile"></div>
+      </div>
+      <div class="panel correlation-panel">
+        <div class="ptitle">CORRELATION MATRIX <span class="right dim">1m returns · real candles</span></div>
+        <div id="correlationMatrix" class="corr-matrix"></div>
+        <div class="ptitle" style="margin-top:14px">REGIME — TREND / VOLATILITY / FLOW</div>
+        <div id="regimeRows" class="regime-rows"></div>
+      </div>
+    </section>
+
   </main>
   <footer class="deck-footer"><span><i class="dot" aria-hidden="true"></i> CRYPTO DESK / PAPER TRADING</span><span>MARKET DATA · ILLUSTRATIVE NEURAL VISUALIZATION</span><span id="lastSync">Awaiting first sync</span></footer>
 

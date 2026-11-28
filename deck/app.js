@@ -71,10 +71,11 @@ const ctx2d = (id) => {
   return { x, w, h };
 };
 
-const STATE = { snap: null, halted: false, strats: [], decisions: [], candles: {}, marketAt: {}, publicMarkets: {}, sym: 'BTCUSDT', whales: 0, pools: 0, gold: [], book: null, bookAt: 0 };
+const STATE = { snap: null, halted: false, strats: [], decisions: [], candles: {}, marketAt: {}, publicMarkets: {}, scanner: {}, sym: 'BTCUSDT', whales: 0, pools: 0, gold: [], book: null, bookAt: 0 };
 const MARKET_SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'DOGEUSDT', 'AVAXUSDT', 'LINKUSDT'];
 let demoMode = false;
 let marketRequest = null, marketRequestedAt = 0, marketFailed = false;
+let scannerFetchedAt = 0;
 const marketPrices = () => demoMode
   ? Object.fromEntries(MARKET_SYMBOLS.map((symbol) => [symbol, STATE.publicMarkets[symbol]?.price ?? null]))
   : STATE.snap?.prices || {};
@@ -114,6 +115,33 @@ async function refreshPublicMarkets() {
   return marketRequest;
 }
 
+
+function scannerSymbols() {
+  const live = Object.keys(STATE.snap?.prices || {});
+  return live.length ? live : MARKET_SYMBOLS;
+}
+
+function scannerCandles(symbol) {
+  return demoMode ? STATE.publicMarkets[symbol]?.candles || [] : STATE.scanner[symbol] || STATE.candles[symbol] || [];
+}
+
+async function refreshMarketScanner() {
+  if (demoMode || Date.now() - scannerFetchedAt < 25_000) return;
+  scannerFetchedAt = Date.now();
+  const symbols = scannerSymbols();
+  await Promise.allSettled(symbols.map(async (symbol) => {
+    if ((STATE.candles[symbol] || []).length > 1) {
+      STATE.scanner[symbol] = STATE.candles[symbol];
+      return;
+    }
+    const feed = await api(`/api/engine/candles?symbol=${symbol}`);
+    if (feed?.candles?.length > 1) {
+      STATE.scanner[symbol] = feed.candles;
+      STATE.marketAt[symbol] = Number.isFinite(feed.lastFetch) && feed.lastFetch > 0 ? feed.lastFetch : 0;
+    }
+  }));
+}
+
 function loadDemo() {
   const now = Date.now(), phase = now / 12000;
   const symbols = MARKET_SYMBOLS;
@@ -150,7 +178,7 @@ async function refresh() {
   ]);
   if (version !== refreshVersion) return;
   if (demoMode) {
-    STATE.snap = null; STATE.candles = {}; STATE.marketAt = {}; bookLevels = null; mcPaths.length = 0;
+    STATE.snap = null; STATE.candles = {}; STATE.marketAt = {}; STATE.scanner = {}; bookLevels = null; mcPaths.length = 0;
   }
   demoMode = false;
   $('demoBanner').hidden = true;
@@ -172,6 +200,7 @@ async function refresh() {
   $('lastSync').textContent = STATE.halted ? 'ENGINE HALTED · LAST RECEIVED PORTFOLIO MAY BE STALE' : `LAST SYNC ${utc(lastSync)} UTC`;
   const progress = document.querySelector('.sync-progress');
   progress.getAnimations().forEach((a) => { a.currentTime = 0; });
+  await refreshMarketScanner();
   renderStatic();
   drawSlow();
   } catch (err) {
@@ -269,7 +298,7 @@ function renderStatic() {
     $('symTabs').replaceChildren();
     $('rotLegend').textContent = '';
     const waiting = `<div class="empty-state">${STATE.halted ? 'Engine halted · ledger recovery required' : 'Waiting for the first engine snapshot…'}</div>`;
-    for (const id of ['marketRail', 'cortexList', 'indChips', 'modelRows', 'kellyBox', 'thoughts', 'trace', 'orderBook']) $(id).innerHTML = waiting;
+    for (const id of ['marketRail', 'cortexList', 'indChips', 'modelRows', 'kellyBox', 'thoughts', 'trace', 'orderBook', 'scannerRows', 'indicatorMatrix', 'volumeProfile', 'correlationMatrix', 'regimeRows', 'marketBreadth']) $(id).innerHTML = waiting;
     return;
   }
   const hasDayBaseline = Number.isFinite(s.dayStartEquityUsd) && s.dayStartEquityUsd > 0;
@@ -340,6 +369,7 @@ function renderStatic() {
   }).join('') || '<div class="empty-state">No open tickets. Waiting for an entry.</div>';
 
   renderIndicators(s);
+  renderMarketScanner();
 
   renderFeed('thoughts', 40, (d) =>
     `<span class="t">${utc(d.ts)}</span>
@@ -1070,6 +1100,208 @@ function renderIndicators(s) {
     <div class="krow"><label>STAKE</label><span>${fmt$(kf * s.equityUsd, 0)}</span></div>
     <div class="krow"><label>EXPOSURE</label><span>${((1 - s.cashUsd / s.equityUsd) * 100).toFixed(0)}% of book</span></div>
     <div class="kbar"><i style="width:${(kf / .25) * 100}%"></i></div>`;
+}
+
+
+function returnsPct(cl, bars) {
+  if (cl.length <= bars) return null;
+  const from = cl[cl.length - 1 - bars];
+  return from ? ((cl[cl.length - 1] - from) / from) * 100 : null;
+}
+
+function cciN(cs, p = 20) {
+  if (cs.length < p) return null;
+  const tp = cs.map((c) => (c.h + c.l + c.c) / 3);
+  const s = tp.slice(-p);
+  const mean = s.reduce((a, v) => a + v, 0) / p;
+  const dev = s.reduce((a, v) => a + Math.abs(v - mean), 0) / p;
+  return dev ? (tp[tp.length - 1] - mean) / (.015 * dev) : null;
+}
+
+function williamsN(cs, p = 14) {
+  if (cs.length < p) return null;
+  const s = cs.slice(-p), hi = Math.max(...s.map((c) => c.h)), lo = Math.min(...s.map((c) => c.l));
+  return -100 * (hi - cs[cs.length - 1].c) / (hi - lo || 1e-9);
+}
+
+function mfiN(cs, p = 14) {
+  if (cs.length < p + 1) return null;
+  let pos = 0, neg = 0;
+  for (let i = cs.length - p; i < cs.length; i++) {
+    const now = (cs[i].h + cs[i].l + cs[i].c) / 3;
+    const before = (cs[i - 1].h + cs[i - 1].l + cs[i - 1].c) / 3;
+    const flow = now * cs[i].v;
+    if (now >= before) pos += flow; else neg += flow;
+  }
+  return neg ? 100 - 100 / (1 + pos / neg) : 100;
+}
+
+function realizedVolPct(cl, p = 30) {
+  if (cl.length < p + 1) return null;
+  const rets = [];
+  for (let i = cl.length - p; i < cl.length; i++) rets.push((cl[i] - cl[i - 1]) / (cl[i - 1] || 1e-9));
+  const mean = rets.reduce((a, v) => a + v, 0) / rets.length;
+  const sd = Math.sqrt(rets.reduce((a, v) => a + (v - mean) ** 2, 0) / rets.length);
+  return sd * Math.sqrt(p) * 100;
+}
+
+function efficiencyRatio(cl, p = 20) {
+  if (cl.length < p + 1) return null;
+  const s = cl.slice(-p - 1);
+  let travel = 0;
+  for (let i = 1; i < s.length; i++) travel += Math.abs(s[i] - s[i - 1]);
+  return Math.abs(s[s.length - 1] - s[0]) / (travel || 1e-9);
+}
+
+function volumeTrend(cs) {
+  if (cs.length < 20) return null;
+  const vols = cs.map((c) => c.v);
+  const short = emaN(vols, 5), long = emaN(vols, 20);
+  return long ? short / long : null;
+}
+
+function rangePosition(cs, p = 20) {
+  if (cs.length < p) return null;
+  const s = cs.slice(-p), hi = Math.max(...s.map((c) => c.h)), lo = Math.min(...s.map((c) => c.l));
+  return (cs[cs.length - 1].c - lo) / (hi - lo || 1e-9);
+}
+
+function marketMetrics(cs) {
+  const cl = (cs || []).map((c) => c.c);
+  if (cl.length < 30 || !cs?.length) return null;
+  const last = cl[cl.length - 1];
+  const rsi = rsiN(cl), pb = bollPctB(cl), z = zsc(cl), atr = atrP(cs);
+  const macd = emaN(cl, 12) - emaN(cl, 26);
+  const stoch = stochK(cs);
+  const vsma = cs.slice(-20).reduce((a, c) => a + c.v, 0) / Math.min(20, cs.length) || 1e-9;
+  const fvwap = vwapN(cs);
+  const e9 = emaN(cl, 9), e21 = emaN(cl, 21), e50 = emaN(cl, 50);
+  return {
+    last, rsi, pb, z, atr, macd, stoch, fvwap, e9, e21, e50,
+    volR: cs[cs.length - 1].v / vsma,
+    roc5: returnsPct(cl, 5), roc15: returnsPct(cl, 15), roc60: returnsPct(cl, 60),
+    cci: cciN(cs), willr: williamsN(cs), mfi: mfiN(cs), rvol: realizedVolPct(cl),
+    er: efficiencyRatio(cl), vtrend: volumeTrend(cs), rangePos: rangePosition(cs),
+  };
+}
+
+function volumeProfile(cs, bins = 10) {
+  if (!cs || cs.length < 20) return [];
+  const sample = cs.slice(-90);
+  const hi = Math.max(...sample.map((c) => c.h)), lo = Math.min(...sample.map((c) => c.l));
+  const width = (hi - lo) / bins || 1e-9;
+  const rows = Array.from({ length: bins }, (_, i) => ({ label: hi - width * i, volume: 0 }));
+  for (const c of sample) rows[Math.min(bins - 1, Math.max(0, Math.floor((hi - c.c) / width)))].volume += c.v;
+  const max = Math.max(...rows.map((r) => r.volume), 1e-9);
+  return rows.map((r) => ({ ...r, pct: r.volume / max }));
+}
+
+function returnSeries(cs, n = 60) {
+  const cl = (cs || []).map((c) => c.c).slice(-n - 1);
+  const out = [];
+  for (let i = 1; i < cl.length; i++) out.push((cl[i] - cl[i - 1]) / (cl[i - 1] || 1e-9));
+  return out;
+}
+
+function pearson(a, b) {
+  const n = Math.min(a.length, b.length);
+  if (n < 10) return null;
+  const x = a.slice(-n), y = b.slice(-n);
+  const mx = x.reduce((s, v) => s + v, 0) / n, my = y.reduce((s, v) => s + v, 0) / n;
+  let xy = 0, xx = 0, yy = 0;
+  for (let i = 0; i < n; i++) { const dx = x[i] - mx, dy = y[i] - my; xy += dx * dy; xx += dx * dx; yy += dy * dy; }
+  return xx && yy ? xy / Math.sqrt(xx * yy) : null;
+}
+
+function fmtPct(v, digits = 1) { return v == null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(digits)}%`; }
+function renderVolumeProfile(cs) {
+  const rows = volumeProfile(cs);
+  $('volumeProfile').innerHTML = rows.length ? rows.map((r) => `<div class="vrow"><span>${fmt$(r.label, r.label < 1 ? 4 : 0)}</span><div class="vbar"><i style="width:${(r.pct * 100).toFixed(0)}%"></i></div><span>${(r.pct * 100).toFixed(0)}%</span></div>`).join('')
+    : '<div class="empty-state">Collecting real volume profile…</div>';
+}
+
+function renderIndicatorMatrix(cs) {
+  const m = marketMetrics(cs);
+  $('matrixSym').textContent = STATE.sym;
+  if (!m) {
+    $('indicatorMatrix').innerHTML = '<div class="empty-state">Collecting market indicators…</div>';
+    renderVolumeProfile(cs);
+    return;
+  }
+  const tone = (v, lo, hi) => (v > hi ? 'neg' : v < lo ? 'pos' : 'amb');
+  const rows = [
+    ['RSI14', m.rsi?.toFixed(0), tone(m.rsi, 30, 70)], ['STOCH', m.stoch?.toFixed(0), tone(m.stoch, 20, 80)],
+    ['MACD', m.macd?.toFixed(1), cls2(m.macd)], ['%B', m.pb?.toFixed(2), tone(m.pb, .2, .8)],
+    ['CCI20', m.cci?.toFixed(0), tone(m.cci, -100, 100)], ['WILL %R', m.willr?.toFixed(0), tone(m.willr, -80, -20)],
+    ['MFI14', m.mfi?.toFixed(0), tone(m.mfi, 30, 70)], ['ATR%', m.atr?.toFixed(2), m.atr > 1 ? 'neg' : 'amb'],
+    ['VOL×', m.volR.toFixed(2), m.volR > 2 ? 'neg' : 'dim'], ['VOL TREND', m.vtrend?.toFixed(2), m.vtrend > 1.2 ? 'pos' : 'dim'],
+    ['ROC 5M', fmtPct(m.roc5), cls2(m.roc5)], ['ROC 15M', fmtPct(m.roc15), cls2(m.roc15)],
+    ['ROC 60M', fmtPct(m.roc60), cls2(m.roc60)], ['REALIZED σ', m.rvol == null ? '—' : `${m.rvol.toFixed(2)}%`, m.rvol > 2 ? 'neg' : 'amb'],
+    ['EMA9/21', m.e9 > m.e21 ? 'BULL' : 'BEAR', m.e9 > m.e21 ? 'pos' : 'neg'], ['EMA50 DIST', m.e50 ? `${(((m.last - m.e50) / m.e50) * 100).toFixed(2)}%` : '—', cls2(m.last - m.e50)],
+    ['ΔVWAP', m.fvwap ? `${(((m.last - m.fvwap) / m.fvwap) * 100).toFixed(2)}%` : '—', cls2(m.last - m.fvwap)], ['RANGE POS', m.rangePos == null ? '—' : `${(m.rangePos * 100).toFixed(0)}%`, m.rangePos > .8 ? 'neg' : m.rangePos < .2 ? 'pos' : 'amb'],
+    ['EFFICIENCY', m.er == null ? '—' : m.er.toFixed(2), m.er > .5 ? 'pos' : 'dim'], ['Z50', m.z?.toFixed(2), tone(m.z, -1.5, 1.5)],
+  ];
+  $('indicatorMatrix').innerHTML = rows.map(([label, value, toneClass]) => `<div class="irow"><label>${label}</label><b class="${toneClass || ''}">${value ?? '—'}</b></div>`).join('');
+  renderVolumeProfile(cs);
+}
+
+function renderMarketScanner() {
+  const symbols = scannerSymbols();
+  const rows = symbols.map((symbol) => {
+    const cs = scannerCandles(symbol);
+    const m = marketMetrics(cs);
+    return m ? { symbol, cs, m } : null;
+  });
+  const ready = rows.filter(Boolean);
+  const bull = ready.filter(({ m }) => m.e9 > m.e21).length;
+  const momentum = ready.filter(({ m }) => (m.roc15 ?? 0) > 0).length;
+  const volume = ready.filter(({ m }) => m.volR > 1.2).length;
+  $('marketBreadth').innerHTML = [
+    ['TREND BULL', `${bull}/${symbols.length}`], ['15M POSITIVE', `${momentum}/${symbols.length}`],
+    ['HIGH VOLUME', `${volume}/${symbols.length}`], ['DATA READY', `${ready.length}/${symbols.length}`],
+  ].map(([l, v]) => `<div>${l}<b>${v}</b></div>`).join('');
+  $('scannerRows').innerHTML = ready.length ? `<div class="srow shead"><b>MKT</b><span>5M</span><span>15M</span><span>RSI</span><span>MACD</span><span>ATR%</span><span>VOL×</span></div>` + ready.map(({ symbol, m }) => `<div class="srow">
+    <b>${esc(symbol.replace(/USDT$|USD$/, ''))}</b><span class="${cls2(m.roc5)}">${fmtPct(m.roc5)}</span><span class="${cls2(m.roc15)}">${fmtPct(m.roc15)}</span>
+    <span class="${m.rsi > 70 ? 'neg' : m.rsi < 30 ? 'pos' : ''}">${m.rsi?.toFixed(0) ?? '—'}</span><span class="${cls2(m.macd)}">${m.macd?.toFixed(1) ?? '—'}</span>
+    <span>${m.atr?.toFixed(2) ?? '—'}</span><span>${m.volR.toFixed(2)}</span></div>`).join('')
+    : '<div class="empty-state">Collecting real candles for market scanner…</div>';
+  renderIndicatorMatrix(scannerCandles(STATE.sym));
+  renderCorrelationMatrix(ready);
+  renderRegimeRows(scannerCandles(STATE.sym));
+}
+
+function renderCorrelationMatrix(ready) {
+  if (ready.length < 2) {
+    $('correlationMatrix').innerHTML = '<div class="empty-state">Waiting for multiple real market series…</div>';
+    return;
+  }
+  const shown = ready.slice(0, 6);
+  const labels = shown.map(({ symbol }) => symbol.replace(/USDT$|USD$/, ''));
+  const series = shown.map(({ cs }) => returnSeries(cs));
+  $('correlationMatrix').innerHTML = `<div class="crow head" style="grid-template-columns:42px repeat(${labels.length},minmax(34px,1fr))"><span></span>${labels.map((l) => `<span class="head">${esc(l)}</span>`).join('')}</div>` +
+    labels.map((row, i) => `<div class="crow" style="grid-template-columns:42px repeat(${labels.length},minmax(34px,1fr))"><span class="head">${esc(row)}</span>${labels.map((_, j) => {
+      const c = i === j ? 1 : pearson(series[i], series[j]);
+      const klass = c == null ? '' : c > .65 ? 'hot' : c < -.2 ? 'cold' : '';
+      return `<span class="${klass}">${c == null ? '—' : c.toFixed(2)}</span>`;
+    }).join('')}</div>`).join('');
+}
+
+function renderRegimeRows(cs) {
+  const m = marketMetrics(cs);
+  if (!m) {
+    $('regimeRows').innerHTML = '<div class="empty-state">Waiting for real regime data…</div>';
+    return;
+  }
+  const trend = m.e9 > m.e21 ? 'TRENDING UP' : 'TRENDING DOWN';
+  const volatility = m.atr > 1 ? 'HIGH VOLATILITY' : m.atr > .45 ? 'NORMAL VOLATILITY' : 'COMPRESSED VOLATILITY';
+  const flow = m.mfi > 60 ? 'MONEY INFLOW' : m.mfi < 40 ? 'MONEY OUTFLOW' : 'BALANCED FLOW';
+  const volume = m.vtrend > 1.2 ? 'VOLUME EXPANDING' : m.vtrend < .8 ? 'VOLUME CONTRACTING' : 'VOLUME STABLE';
+  const regime = m.er > .5 && m.atr < 1 ? 'CLEAN TREND' : m.er < .25 && m.atr < .6 ? 'CHOP / RANGE' : 'TRANSITIONAL';
+  $('regimeRows').innerHTML = [
+    ['PRIMARY REGIME', regime, m.er > .5 ? 'pos' : 'amb'], ['TREND', trend, m.e9 > m.e21 ? 'pos' : 'neg'],
+    ['VOLATILITY', volatility, m.atr > 1 ? 'neg' : 'amb'], ['MONEY FLOW', flow, m.mfi > 60 ? 'pos' : m.mfi < 40 ? 'neg' : 'amb'],
+    ['VOLUME', volume, m.vtrend > 1.2 ? 'pos' : 'dim'],
+  ].map(([l, v, c]) => `<div class="rrow"><label>${l}</label><b class="${c}">${v}</b></div>`).join('');
 }
 
 // ---------- membrane: execution band ----------
