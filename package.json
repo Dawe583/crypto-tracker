@@ -22,7 +22,7 @@
     "stress": "tsx src/engine/stress.ts"
   },
   "dependencies": {
-    "dotenv": "^16.4.5",
+    "dotenv": "^18.0.10",
     "node-appwrite": "^32.5.0",
     "pino": "^9.5.0",
     "viem": "^2.21.0"
