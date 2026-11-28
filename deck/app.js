@@ -1242,7 +1242,7 @@ $('pipeline').innerHTML = AGENTS.map((a, i) =>
 document.querySelectorAll('[data-agent]').forEach((button) => { button.onclick = () => selectAgent(button.dataset.agent); });
 document.querySelectorAll('.panel').forEach((panel, i) => {
   const title = panel.querySelector('.ptitle');
-  const name = title.textContent.trim();
+  const name = panel.classList.contains('tape-panel') ? 'THE TAPE' : title.textContent.trim();
   const button = document.createElement('button');
   panel.id = `panel-${i}`;
   button.className = 'tool-button panel-toggle';
