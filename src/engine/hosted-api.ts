@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { config } from '../config.js';
 import { logger } from '../logger.js';
-import { createHostedStore, hostedEngineEnabled, hostedStrategies, runHostedCycle } from './hosted.js';
+import { createHostedStore, hostedEngineEnabled, hostedStorageConfigured, hostedStrategies, runHostedCycle } from './hosted.js';
 import { fetchSymbol, type Feed } from './market.js';
 import type { EngineSnapshot } from './state.js';
 
@@ -49,7 +49,7 @@ export const hostedReadPaths = new Set([
 export async function hostedRead(url: URL, method?: string, authorization?: string) {
   if (!hostedReadPaths.has(url.pathname)) return failure(404, 'Not found');
   if (method !== 'GET') return failure(405, 'Method not allowed');
-  if (!process.env.API_TOKEN || !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+  if (!process.env.API_TOKEN || !hostedStorageConfigured()) {
     return failure(503, 'No hosted engine is configured');
   }
   if (!authorized(authorization, process.env.API_TOKEN)) return failure(401, 'Engine access denied');

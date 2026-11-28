@@ -1,6 +1,7 @@
 import strategyConfig from '../../data/strategies.json' with { type: 'json' };
 import { config } from '../config.js';
 import { loadStrategies } from '../strategies/registry.js';
+import { createAppwriteStore } from './appwrite-store.js';
 import { hashLedgerPayload, type LedgerRecord } from './ledger.js';
 import { createPaperEngine, type EngineCheckpoint } from './loop.js';
 import { fetchSymbol, type Feed } from './market.js';
@@ -28,6 +29,8 @@ type Commit = {
 export const hostedStrategies = () => loadStrategies(strategyConfig);
 
 export function createHostedStore(env: NodeJS.ProcessEnv = process.env) {
+  const appwrite = createAppwriteStore(env);
+  if (appwrite) return appwrite;
   const url = env.SUPABASE_URL;
   const secret = env.SUPABASE_SECRET_KEY;
   if (!url || !secret) return null;
@@ -102,5 +105,10 @@ export async function runHostedCycle(
     p_records: records,
   });
 }
+
+export const hostedStorageConfigured = (env: NodeJS.ProcessEnv = process.env) => Boolean(
+  (env.APPWRITE_ENDPOINT && env.APPWRITE_PROJECT_ID && env.APPWRITE_API_KEY)
+  || (env.SUPABASE_URL && env.SUPABASE_SECRET_KEY)
+);
 
 export const hostedEngineEnabled = () => config.engine.enabled && process.env.VERCEL_ENV === 'production';

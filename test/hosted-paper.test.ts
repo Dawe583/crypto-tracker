@@ -246,3 +246,18 @@ test('the snapshot requires a fresh cycle and does not require an Origin header'
   snapshot = { cycleAt: new Date().toISOString(), equityUsd: 10_000 };
   assert.deepEqual(await request(), { status: 200, body: { ...snapshot, halted: false } });
 });
+
+test('Appwrite storage env counts as a configured hosted engine before auth', async (t) => {
+  const prev = { ...process.env };
+  Object.assign(process.env, {
+    API_TOKEN: 'read-test',
+    APPWRITE_ENDPOINT: 'https://cloud.appwrite.io/v1',
+    APPWRITE_PROJECT_ID: 'project-test',
+    APPWRITE_API_KEY: 'key-test',
+  });
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SECRET_KEY;
+  t.after(() => { process.env = prev; });
+  const result = await hostedRead(new URL('https://deck.invalid/api/engine/snapshot'), 'GET', 'Bearer wrong');
+  assert.equal(result.status, 401);
+});
