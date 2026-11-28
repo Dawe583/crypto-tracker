@@ -6,12 +6,13 @@ import { hostedCron, hostedRead, resetHostedCandleCacheForTests } from '../src/e
 import { runHostedCycle } from '../src/engine/hosted.js';
 import type { Feed } from '../src/engine/market.js';
 import type { ActiveStrategy } from '../src/strategies/registry.js';
+import type { DecisionRecord } from '../src/engine/types.js';
 
 type Store = Parameters<typeof runHostedCycle>[0];
 type Commit = Parameters<Store['commit']>[0];
 
-function memoryStore() {
-  let head: Awaited<ReturnType<Store['load']>> = { slot: -1, seq: -1, hash: 'GENESIS', checkpoint: null, deck: {} };
+function memoryStore(initialDecisions: DecisionRecord[] = []) {
+  let head: Awaited<ReturnType<Store['load']>> = { slot: -1, seq: -1, hash: 'GENESIS', checkpoint: null, deck: { decisions: initialDecisions } };
   const writes: Commit[] = [];
   const store: Store = {
     load: async () => structuredClone(head),
@@ -71,6 +72,16 @@ test('hosted deck state excludes cacheable public candles', async () => {
   const { store, writes } = memoryStore();
   assert.equal(await runHostedCycle(store, 1, refreshAt(100), []), true);
   assert.equal('candles' in writes[0].p_deck, false);
+});
+
+test('hosted deck decisions stay bounded independently of ledger history', async () => {
+  const decisions = Array.from({ length: 150 }, (_, i): DecisionRecord => ({
+    strategy: 'fixture', symbol: 'BTCUSDT', action: 'hold', confidence: 0, reason: `old ${i}`, ts: i,
+  }));
+  const { store, writes } = memoryStore(decisions);
+  assert.equal(await runHostedCycle(store, 1, refreshAt(100), []), true);
+  assert.equal(writes[0].p_deck.decisions.length, 100);
+  assert.equal(writes[0].p_deck.decisions[0].reason, 'old 0');
 });
 
 test('duplicate and stale cron slots cannot post a second cycle', async () => {
