@@ -34,17 +34,24 @@ const parseJson = (value: unknown, name: string) => {
 };
 
 export function createAppwriteStoreFromTables(tables: Tables, databaseId = 'paper_engine') {
+  const transactionReuseMs = 30_000;
   let transactionId: string | null = null;
-
-  async function transaction() {
-    if (!transactionId) transactionId = (await tables.createTransaction({ ttl: 120 })).$id;
-    return transactionId;
-  }
+  let transactionStartedAt = 0;
 
   async function rollback() {
     const id = transactionId;
     transactionId = null;
     if (id) await tables.updateTransaction({ transactionId: id, rollback: true }).catch(() => undefined);
+  }
+
+  async function transaction() {
+    if (transactionId && Date.now() - transactionStartedAt > transactionReuseMs) await rollback();
+    if (!transactionId) {
+      const startedAt = Date.now();
+      transactionId = (await tables.createTransaction({ ttl: 120 })).$id;
+      transactionStartedAt = startedAt;
+    }
+    return transactionId;
   }
 
   return {

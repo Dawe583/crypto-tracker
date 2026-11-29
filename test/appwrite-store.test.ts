@@ -72,6 +72,20 @@ test('Appwrite paper store rejects a broken chain before writing', async () => {
   assert.deepEqual(calls, ['tx', 'rollback']);
 });
 
+test('Appwrite paper store replaces abandoned transactions before they expire', async (t) => {
+  const { calls, tables } = fixture();
+  let txCount = 0;
+  tables.createTransaction = async () => { calls.push('tx'); return { $id: `tx${++txCount}` }; };
+  let now = 1_000;
+  t.mock.method(Date, 'now', () => now);
+  const store = createAppwriteStoreFromTables(tables);
+  await store.load();
+  now += 31_000;
+  await store.load();
+  assert.equal(txCount, 2);
+  assert.deepEqual(calls, ['tx', 'rollback', 'tx']);
+});
+
 test('Appwrite paper store reads deck snapshots and decisions', async () => {
   const { state, tables } = fixture();
   const snapshot = { cycleAt: new Date().toISOString(), equityUsd: 1 };
