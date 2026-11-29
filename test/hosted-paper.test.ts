@@ -180,6 +180,8 @@ test('only a distinct cron secret may write, and the deck routes are GET-only', 
   assert.equal((await hostedRead(url, 'GET', 'Bearer cron-test')).status, 401);
   assert.equal((await hostedCron('POST', 'Bearer read-test')).status, 401);
   assert.equal((await hostedCron('POST', 'Bearer cron-test')).status, 503);
+  process.env.CRON_SECRET_ALT = 'cron-alt-test';
+  assert.equal((await hostedCron('POST', 'Bearer cron-alt-test')).status, 503);
   assert.equal((await hostedCron('GET', 'Bearer cron-test')).status, 405);
   assert.equal((await hostedRead(new URL('/api/engine/candles?symbol=bad%2Fsymbol', url), 'GET', 'Bearer read-test')).status, 400);
   assert.equal((await hostedRead(new URL('/api/engine/candles?symbol=XMRUSDT', url), 'GET', 'Bearer read-test')).status, 400);

@@ -103,6 +103,7 @@ start the chain listener or Gold RWA monitor, or offer a remote stop action.
    | `APPWRITE_DATABASE_ID` | `paper_engine` |
    | `APPWRITE_API_KEY` | Narrowly scoped server key from step 2 |
    | `CRON_SECRET` | Random bearer secret shared only with the scheduler |
+   | `CRON_SECRET_ALT` | Optional second scheduler secret for a backup scheduler |
    | `API_TOKEN` | Different random token given to authorized deck viewers |
 
    Leave `ENGINE_API_ORIGIN` unset for same-deployment reads. Do not copy
@@ -112,7 +113,9 @@ start the chain listener or Gold RWA monitor, or offer a remote stop action.
    checked-in `paper-engine-cron` Actions workflow posts to the production
    `/api/cron/paper-engine` endpoint on GitHub Actions’ five-minute schedule. Optionally set repository
    variable `PAPER_ENGINE_CRON_URL` when using another production host. Never
-   put the bearer secret in code or workflow YAML.
+   put the bearer secret in code or workflow YAML. `CRON_SECRET_ALT` may be
+   configured when a second scheduler must authenticate independently without
+   rotating the primary GitHub Actions secret.
 5. Confirm a 200 response with `committed: true`, then a fresh authenticated
    snapshot with a recent `cycleAt`. Confirm the deck leaves demo mode after
    entering its separate read token. A successful scheduler job alone means
