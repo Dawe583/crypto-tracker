@@ -1094,15 +1094,15 @@ function renderIndicators(s) {
     ['Z-SCORE', z?.toFixed(2), tone(z, -1.5, 1.5)],
   ].map(([l, v, c]) => `<div class="mrow"><label>${l}</label><span class="${c}">${v}</span></div>`).join('');
 
-  // kelly
-  const stats = Object.values(s.stats || {});
-  const trades = stats.reduce((a, v) => a + v.trades, 0);
-  const wins = stats.reduce((a, v) => a + v.wins, 0);
-  const w = trades ? wins / trades : .5;
-  const gp = s.realizedUsd > 0 ? s.realizedUsd / Math.max(wins, 1) : 0;
-  const gl = trades - wins ? Math.min(-s.realizedUsd, 0) / (trades - wins) || 1 : 1;
-  const b = gp && gl ? Math.abs(gp / gl) : 1;
-  const kf = Math.max(0, Math.min(.25, w - (1 - w) / (b || 1)));
+  // Rolling Kelly from recorded closes; aggregate net PnL cannot recover win/loss payoffs.
+  const closePnls = (STATE.decisions || []).map((d) => d.pnlUsd).filter((pnl) => Number.isFinite(pnl) && pnl !== 0);
+  const winPnls = closePnls.filter((pnl) => pnl > 0);
+  const lossPnls = closePnls.filter((pnl) => pnl < 0).map((pnl) => -pnl);
+  const winRate = closePnls.length ? winPnls.length / closePnls.length : 0;
+  const avgWin = winPnls.length ? winPnls.reduce((a, v) => a + v, 0) / winPnls.length : 0;
+  const avgLoss = lossPnls.length ? lossPnls.reduce((a, v) => a + v, 0) / lossPnls.length : 0;
+  const payoff = avgLoss > 0 ? avgWin / avgLoss : 0;
+  const kf = winPnls.length && lossPnls.length ? Math.max(0, Math.min(.25, winRate - (1 - winRate) / payoff)) : 0;
   $('kellyBox').innerHTML = `
     <div class="krow"><label>KELLY f*</label><span>${(kf * 100).toFixed(1)}% (cap 25%)</span></div>
     <div class="krow"><label>STAKE</label><span>${fmt$(kf * s.equityUsd, 0)}</span></div>
