@@ -449,3 +449,13 @@ test('decision inventory counts engine actions rather than a nonexistent nested 
     renderStatic()`);
   assert.equal(app.run('$(\"invTxt\").textContent'), '2 buy / 1 sell');
 });
+
+test('kelly sizing uses realized win and loss payoffs rather than net pnl alone', () => {
+  const app = runtime();
+  app.run(`loadDemo();
+    STATE.snap.equityUsd = 10000;
+    STATE.decisions = [100, -20, -20].map((pnlUsd, i) => ({ strategy: 'fixture', symbol: 'BTCUSDT', action: 'sell', confidence: 1, reason: 'close', pnlUsd, ts: i }));
+    STATE.candles.BTCUSDT = Array.from({ length: 30 }, (_, i) => ({ t: i * 60000, o: 100, h: 101, l: 99, c: 100, v: 1 }));
+    renderStatic()`);
+  assert.match(app.elements.get('kellyBox').innerHTML, /KELLY f\*<\/label><span>20\.0%/);
+});
