@@ -63,6 +63,23 @@ test('keltner squeeze requires an actual squeeze release transition', () => {
   assert.equal(strategy.evaluate({ ...ctx, candles: release, price: 105 })[0]?.side, 'buy');
 });
 
+test('obv drift requires the price drift described by the strategy', () => {
+  const strategy = LIBRARY.find(({ name }) => name === 'obv_drift')!;
+  const candle = (i: number, c: number, v: number) => ({ t: i * 60_000, o: c, h: c + 0.1, l: c - 0.1, c, v });
+  const ctx = { symbol, positions: [], signals: { whaleBuys: 0, newPools: 0, goldSpread: {} }, params: strategy.defaults };
+  const rising = Array.from({ length: 30 }, (_, i) => candle(i, 100 + i * 0.005, 1));
+  assert.deepEqual(strategy.evaluate({ ...ctx, candles: rising, price: rising.at(-1)!.c }), []);
+
+  let price = 100;
+  const accumulating = [candle(0, price, 1)];
+  for (let i = 1; i <= 21; i++) {
+    price += i % 2 ? -1 : 0.2;
+    accumulating.push(candle(i, price, i % 2 ? 1 : 10));
+  }
+  assert.equal((price - 100) / 100 < 0, true);
+  assert.equal(strategy.evaluate({ ...ctx, candles: accumulating, price })[0]?.side, 'buy');
+});
+
 test('portfolio checkpoint restore rejects impossible positions fail-closed', () => {
   const source = new PaperPortfolio(1000);
   const intent = { strategy: 'fixture', symbol, side: 'buy' as const, confidence: 1, sizeUsd: 100, reason: 'test', stopLossPct: 5 };

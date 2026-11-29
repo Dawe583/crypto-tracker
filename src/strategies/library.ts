@@ -274,7 +274,7 @@ export const LIBRARY: Strategy[] = [
       for (let i = 1; i < w.length; i++) obvSlope += Math.sign(w[i].c - w[i - 1].c) * w[i].v;
       const priceChg = ((w[w.length - 1].c - w[0].c) / w[0].c) * 100;
       const has = ctx.positions.some((p) => p.strategy === 'obv_drift' && p.symbol === ctx.symbol);
-      if (obvSlope > 0 && priceChg < 0.2 && !has)
+      if (obvSlope > 0 && priceChg < 0 && !has)
         return [buy('obv_drift', ctx.symbol, 0.58, `OBV +, price ${priceChg.toFixed(2)}%`, { sizeUsd: ctx.params.sizeUsd, stopLossPct: ctx.params.stopLossPct, takeProfitPct: ctx.params.takeProfitPct, maxHoldMin: ctx.params.maxHoldMin })];
       if (obvSlope < 0 && has) return [sell('obv_drift', ctx.symbol, 0.6, 'OBV turned down')];
       return [];
