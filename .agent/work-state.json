@@ -1,7 +1,7 @@
 {
   "project": "crypto-tracker",
   "goal": "Ultimate crazy trading deck (1:1 GROK DESK reference) + complete autonomous paper-trading system merged from best parts of studied repos, running on live data, RPi4-ready.",
-  "updated_at": "2026-11-24T11:36:39.539039+00:00",
+  "updated_at": "2026-12-02T06:14:14.055567+00:00",
   "loop": {
     "definition": "docs/LOOP_ENGINEERING.md",
     "cycle": [
@@ -114,7 +114,8 @@
         "multi-timeframe backtest (1m/15m/1h) -> docs/BACKTEST_RESULTS.md; 15m wins: stoch_cross BTC +13.83, ema_cross SOL +26.87, obv_drift SOL +13.70",
         "npm run sweep (grid search, 15m): tuned params applied to strategies.json; best ema_cross +40.41pnl, breakout +30.91, rsi +19.06; sweep-*.json committed",
         "symbol universe -> 6 (DOGE/AVAX/LINK added); sweep over all 6: ema_cross +94.39pnl best; LINK strong (breakout +18.98, donchian +15.81)",
-        "npm run stress: fee x slippage grid on 15m; ema_cross profitable at 20bps slip (+70.8), reversion strategies die >~15bps -> prefer trend for live"
+        "npm run stress: fee x slippage grid on 15m; ema_cross profitable at 20bps slip (+70.8), reversion strategies die >~15bps -> prefer trend for live",
+        "walk-forward harness PR #42; write access restored 2026-12-02; OOS pass only zscore/stoch"
       ]
     }
   ]
