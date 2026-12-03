@@ -15,6 +15,7 @@ const GRIDS: Record<string, Record<string, number[]>> = {
   obv_drift: { n: [15, 20, 30] },
   bollinger_reversion: { mult: [1.8, 2.5] },
   donchian: { n: [20, 50] },
+  macd_bb_v1: { atrMult: [2, 2.5, 3], rewardR: [1.5, 2, 3] },
 };
 
 const TOP = Object.keys(GRIDS);
