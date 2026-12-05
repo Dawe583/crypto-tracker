@@ -36,10 +36,41 @@ function* combos(grid: Record<string, number[]>): Generator<Record<string, numbe
   }
 }
 
-export async function runWalkforward(symbols: string[] = config.engine.symbols, interval = '15m') {
+// Paginated Kraken OHLC for deep history (up to ~2000 bars). Kraken returns <=720
+// candles per request forward from `since`; no API key needed.
+const KRAKEN_PAIR: Record<string, string> = { BTC: 'XBTUSD', ETH: 'ETHUSD', SOL: 'SOLUSD', XRP: 'XRPUSD', DOGE: 'DOGEUSD', ADA: 'ADAUSD', AVAX: 'AVAXUSD', LINK: 'LINKUSD', DOT: 'DOTUSD' };
+const KRAKEN_MIN: Record<string, number> = { '1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60, '4h': 240, '1d': 1440 };
+
+export async function fetchDeepCandles(symbol: string, interval: string, bars = 2000): Promise<any[]> {
+  const mins = KRAKEN_MIN[interval];
+  const base = symbol.replace(/USDT$|USD$/, '');
+  const pair = KRAKEN_PAIR[base];
+  if (!mins || !pair) return [];
+  const stepMs = mins * 60_000;
+  const out: any[] = [];
+  let since = Math.floor((Date.now() - bars * stepMs) / 1000);
+  for (let page = 0; page < Math.ceil(bars / 720) && out.length < bars; page++) {
+    const r = await fetch(`https://api.kraken.com/0/public/OHLC?pair=${pair}&interval=${mins}&since=${since}`, { signal: AbortSignal.timeout(8_000) });
+    if (!r.ok) break;
+    const j: any = await r.json();
+    if (j.error?.length) break;
+    const rows = Object.entries(j.result).find(([k]) => k !== 'last')?.[1] as any[] | undefined;
+    if (!rows?.length) break;
+    for (const k of rows) {
+      const t = +k[0] * 1000;
+      if (!out.length || t > out[out.length - 1].t) out.push({ t, o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[6] });
+    }
+    since = Math.floor(out[out.length - 1].t / 1000) + 1;
+    if (rows.length < 2) break;
+  }
+  return out;
+}
+
+export async function runWalkforward(symbols: string[] = config.engine.symbols, interval = '15m', deep = false) {
   const strats = loadStrategies().filter((s) => TOP.includes(s.strategy.name));
   const candleMap: Record<string, any[]> = {};
-  for (const sym of symbols) candleMap[sym] = (await refreshSymbol(sym, interval))?.candles ?? [];
+  for (const sym of symbols)
+    candleMap[sym] = deep ? await fetchDeepCandles(sym, interval) : ((await refreshSymbol(sym, interval))?.candles ?? []);
   const rows: any[] = [];
   for (const st of strats) {
     const halfResults: Record<string, number> = {};
@@ -66,14 +97,16 @@ export async function runWalkforward(symbols: string[] = config.engine.symbols, 
       pass: bestParams ? halfResults[JSON.stringify(bestParams)] > 0 : false,
     });
   }
-  const file = `data/walkfwd-${interval}.json`;
-  writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), interval, symbols, results: rows }, null, 2));
+  const tag = deep ? `${interval}-deep` : interval;
+  const file = `data/walkfwd-${tag}.json`;
+  writeFileSync(file, JSON.stringify({ at: new Date().toISOString(), interval, deep, symbols, results: rows }, null, 2));
   return rows;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const iv = process.argv[2] ?? '15m';
-  const rows = await runWalkforward(undefined, iv);
+  const deep = process.argv.includes('deep');
+  const rows = await runWalkforward(undefined, iv, deep);
   console.log(`${'STRATEGY'.padEnd(20)} ${'IN$'.padStart(9)} ${'OUT$'.padStart(9)}  PASS`);
   for (const r of rows)
     console.log(`${r.strategy.padEnd(20)} ${r.bestInSample.toFixed(2).padStart(9)} ${r.outOfSample.toFixed(2).padStart(9)}  ${r.pass ? 'yes' : 'NO'}`);
