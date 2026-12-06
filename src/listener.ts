@@ -218,7 +218,10 @@ export function watchLogs(client: PublicClient, ctx: Record<string, unknown>, { 
   let active = true;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let nextBlock: bigint | undefined;
+  let backoffMs = 0;                                    // adaptive backoff for rate-limited public RPCs
+  const baseDelay = client.pollingInterval ?? 4_000;
   const scan = async () => {
+    let delay = baseDelay;
     try {
       const head = await client.getBlockNumber();
       nextBlock ??= cursor?.get() ?? head + 1n;
@@ -230,10 +233,20 @@ export function watchLogs(client: PublicClient, ctx: Record<string, unknown>, { 
       if (logs.length) await onLogs(logs);
       cursor?.set(toBlock + 1n, logs.length > 0);
       nextBlock = toBlock + 1n;
+      backoffMs = 0;
     } catch (err) {
-      if (active) onError(err);
+      if (active) {
+        onError(err);
+        const status = err instanceof BaseError
+          ? (err.walk((c) => c instanceof HttpRequestError || c instanceof RpcRequestError) as any)?.status
+          : undefined;
+        if (status === 429 || status === 403) {
+          backoffMs = backoffMs ? Math.min(backoffMs * 2, 60_000) : baseDelay * 2;   // 8s -> 16s -> ... -> 60s cap
+          delay = backoffMs;
+        }
+      }
     } finally {
-      if (active) timer = setTimeout(scan, client.pollingInterval);
+      if (active) timer = setTimeout(scan, delay + Math.floor(Math.random() * 1_000));
     }
   };
   void scan();
