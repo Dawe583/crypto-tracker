@@ -56,6 +56,8 @@ export function loadWatchlist(): WatchedWallet[] {
     });
   }
   logger.info({ count: out.length }, 'watchlist loaded');
+  if (!out.length)
+    logger.warn({ path: WATCHLIST_PATH }, 'watchlist has no valid addresses: whale-signal pipeline is inactive. Populate real verified smart-money wallets per docs/WATCHLIST.md');
   return out;
 }
 
