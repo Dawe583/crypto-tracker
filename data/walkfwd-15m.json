@@ -1,0 +1,89 @@
+{
+  "at": "2026-12-03T06:14:25.630Z",
+  "interval": "15m",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "DOGEUSDT",
+    "AVAXUSDT",
+    "LINKUSDT"
+  ],
+  "results": [
+    {
+      "strategy": "macd_bb_v1",
+      "bestInSample": 0,
+      "tunedParams": {
+        "atrMult": 2,
+        "rewardR": 1.5
+      },
+      "outOfSample": -28.93,
+      "pass": false
+    },
+    {
+      "strategy": "ema_cross",
+      "bestInSample": 44.29,
+      "tunedParams": {
+        "fast": 8,
+        "slow": 34
+      },
+      "outOfSample": -45.54,
+      "pass": false
+    },
+    {
+      "strategy": "rsi_reversion",
+      "bestInSample": 10.39,
+      "tunedParams": {
+        "oversold": 30,
+        "exitAt": 55
+      },
+      "outOfSample": -57.27,
+      "pass": false
+    },
+    {
+      "strategy": "bollinger_reversion",
+      "bestInSample": 0.13,
+      "tunedParams": {
+        "mult": 2.5
+      },
+      "outOfSample": -18.94,
+      "pass": false
+    },
+    {
+      "strategy": "zscore_reversion",
+      "bestInSample": 0.94,
+      "tunedParams": {
+        "entryZ": -2
+      },
+      "outOfSample": -58.48,
+      "pass": false
+    },
+    {
+      "strategy": "donchian",
+      "bestInSample": 15.16,
+      "tunedParams": {
+        "n": 20
+      },
+      "outOfSample": -14.89,
+      "pass": false
+    },
+    {
+      "strategy": "stoch_cross",
+      "bestInSample": 8.47,
+      "tunedParams": {
+        "zone": 20
+      },
+      "outOfSample": -42.54,
+      "pass": false
+    },
+    {
+      "strategy": "obv_drift",
+      "bestInSample": -6.66,
+      "tunedParams": {
+        "n": 30
+      },
+      "outOfSample": -14.13,
+      "pass": false
+    }
+  ]
+}
