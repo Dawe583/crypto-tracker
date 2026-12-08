@@ -94,7 +94,7 @@ export async function runWalkforward(symbols: string[] = config.engine.symbols, 
       bestInSample: +bestIn.toFixed(2),
       tunedParams: bestParams,
       outOfSample: bestParams ? halfResults[JSON.stringify(bestParams)] : 0,
-      pass: bestParams ? halfResults[JSON.stringify(bestParams)] > 0 : false,
+      pass: bestParams ? halfResults[JSON.stringify(bestParams)] > 0 && bestIn > 0 : false,   // real validation: must profit in BOTH halves, not inverted noise
     });
   }
   const tag = deep ? `${interval}-deep` : interval;
