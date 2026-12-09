@@ -117,5 +117,16 @@
         "npm run stress: fee x slippage grid on 15m; ema_cross profitable at 20bps slip (+70.8), reversion strategies die >~15bps -> prefer trend for live"
       ]
     }
+  ],
+  "evidence": [
+    {
+      "node": "pool-edge-feasibility",
+      "ts": "2026-12-09",
+      "result": "poolstudy 48h scan Base legacy factories (UniV3 + Aerodrome classic): 3 new pools, median liquidity $8.47, 0 safety-pass. Legacy factory pool creation is near-zero: launch activity moved to modern factories (Slipstream/Clanker) not covered by watcher. Pool-edge via current factories is a dead end.",
+      "artifacts": [
+        "data/poolstudy.json",
+        "src/engine/poolstudy.ts"
+      ]
+    }
   ]
 }
