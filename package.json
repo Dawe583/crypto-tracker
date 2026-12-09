@@ -19,7 +19,8 @@
     "build:deck": "node scripts/build-deck.mjs",
     "build": "tsc -p tsconfig.json",
     "sweep": "tsx src/engine/sweep.ts",
-    "stress": "tsx src/engine/stress.ts"
+    "stress": "tsx src/engine/stress.ts",
+    "poolstudy": "tsx src/engine/poolstudy.ts"
   },
   "dependencies": {
     "dotenv": "^16.4.5",

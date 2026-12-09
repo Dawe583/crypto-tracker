@@ -1,0 +1,74 @@
+{
+  "at": "2026-12-09T06:22:48.111Z",
+  "hoursBack": 48,
+  "stats": {
+    "totalPools": 3,
+    "withLiquidity": 2,
+    "safetyPass": 0,
+    "safetyRejected": 0,
+    "avgH24Change": -0.87,
+    "medianLiqUsd": 8.47,
+    "passAvgH24": null
+  },
+  "rows": [
+    {
+      "dex": "UniswapV3",
+      "kind": "v3",
+      "token": "0xe6f459C3E38DD8991E59F7c213dB9371282BDeBd",
+      "pool": "0xfF057Ae87967Dd812FDdD89a90b634fC7E152730",
+      "block": 67964466,
+      "symbol": "MAIL",
+      "priceUsd": 0.000001841,
+      "liquidityUsd": 1.31,
+      "volume24h": 0.25,
+      "priceChangeH24": -1.74,
+      "fdv": 1842,
+      "pairCreatedAt": 1796783268000,
+      "safety": {
+        "verdict": "WARN",
+        "reasons": [
+          "honeypot check unavailable"
+        ]
+      }
+    },
+    {
+      "dex": "UniswapV3",
+      "kind": "v3",
+      "token": "0x749Cec134DAbBBA30935bcB93cC705b46C91C651",
+      "pool": "0x19F1f6Ba073CEc6b91A813482F55e5551f81c097",
+      "block": 67975651,
+      "priceUsd": null,
+      "liquidityUsd": 0,
+      "volume24h": 0,
+      "priceChangeH24": null,
+      "fdv": null,
+      "pairCreatedAt": null,
+      "safety": {
+        "verdict": "WARN",
+        "reasons": [
+          "honeypot check unavailable"
+        ]
+      }
+    },
+    {
+      "dex": "UniswapV3",
+      "kind": "v3",
+      "token": "0x0e689511E203910c54Ca6D7a8EAB054401B66434",
+      "pool": "0xF3D9B60f5430f70DA68AFD999e832968B1f58fac",
+      "block": 68016207,
+      "symbol": "PEGIDO",
+      "priceUsd": 6.312e-9,
+      "liquidityUsd": 8.47,
+      "volume24h": 1.4,
+      "priceChangeH24": null,
+      "fdv": 6,
+      "pairCreatedAt": 1796793617000,
+      "safety": {
+        "verdict": "WARN",
+        "reasons": [
+          "honeypot check unavailable"
+        ]
+      }
+    }
+  ]
+}
