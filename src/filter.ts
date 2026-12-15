@@ -107,7 +107,7 @@ export async function checkVerified(chain: ChainKey, token: Address): Promise<bo
 
 // Liquidity lock heuristic for Uniswap V2 style LPs: share of LP supply sent to burn/dead addresses.
 // V3 positions are NFTs with no fungible LP supply, so this returns 'not_applicable' there.
-export async function checkLiquidityLock(client: PublicClient, pair: Address, kind: 'v2' | 'v3' | 'aero'): Promise<{ status: string; burnedPct: number | null }> {
+export async function checkLiquidityLock(client: PublicClient, pair: Address, kind: 'v2' | 'v3' | 'aero' | 'v4'): Promise<{ status: string; burnedPct: number | null }> {
   if (kind !== 'v2') return { status: 'not_applicable', burnedPct: null };
   try {
     const total = await client.readContract({ address: pair, abi: erc20, functionName: 'totalSupply' });
@@ -153,7 +153,7 @@ export async function evaluateToken(params: {
   chain: ChainKey;
   token: Address;
   pair?: Address;
-  pairKind?: 'v2' | 'v3' | 'aero';
+  pairKind?: 'v2' | 'v3' | 'aero' | 'v4';
   deployer?: Address;
   client: PublicClient;
 }): Promise<SafetyVerdict> {

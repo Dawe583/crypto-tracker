@@ -136,6 +136,16 @@
         "data/poolstudy.json",
         "src/engine/poolstudy.ts"
       ]
+    },
+    {
+      "node": "univ4-factory-coverage",
+      "ts": "2026-12-15",
+      "result": "Listener now watches UniswapV4 PoolManager Initialize events on Base (the dominant launch venue, ~570/day). v4 uses currency0/currency1 args and shares one singleton pool address, so dedupe keys on the token instead of the pair. Native ETH zero-address added to quote tokens. Typecheck clean, 110/110 tests pass.",
+      "artifacts": [
+        "src/listener.ts",
+        "src/config.ts",
+        "src/filter.ts"
+      ]
     }
   ]
 }
