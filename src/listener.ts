@@ -12,6 +12,7 @@ const EV = {
   poolV3: parseAbiItem('event PoolCreated(address indexed token0, address indexed token1, uint24 indexed fee, int24 tickSpacing, address pool)'),
   pairV2: parseAbiItem('event PairCreated(address indexed token0, address indexed token1, address pair, uint256)'),
   poolAero: parseAbiItem('event PoolCreated(address indexed token0, address indexed token1, bool indexed stable, address pool, uint256)'),
+  initV4: parseAbiItem('event Initialize(bytes32 indexed id, address indexed currency0, address indexed currency1, uint24 fee, int24 tickSpacing, address hooks, uint160 sqrtPriceX96, int24 tick)'),
   transfer: parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 value)'),
 };
 
@@ -60,11 +61,14 @@ export function watcherCursor(key: string, path = WATCHER_STATE_PATH): WatcherCu
   };
 }
 
-async function onNewPool(client: PublicClient, chain: ChainKey, dex: string, kind: 'v2' | 'v3' | 'aero', log: any) {
-  const t0 = getAddress(log.args.token0 as Address);
-  const t1 = getAddress(log.args.token1 as Address);
-  const pair = getAddress((log.args.pool ?? log.args.pair) as Address);
-  if (!dedupe(`${chain}:${pair}`)) return;
+async function onNewPool(client: PublicClient, chain: ChainKey, dex: string, kind: 'v2' | 'v3' | 'aero' | 'v4', log: any) {
+  // v4 Initialize events use currency0/currency1 and share one PoolManager
+  // singleton, so the dedupe key must be the token, not the pool address.
+  const t0 = getAddress((log.args.token0 ?? log.args.currency0) as Address);
+  const t1 = getAddress((log.args.token1 ?? log.args.currency1) as Address);
+  const pair = getAddress((log.args.pool ?? log.args.pair ?? CHAINS[chain].factories.find((f) => f.kind === 'v4')?.address) as Address);
+  const tokenCandidate = nonQuoteToken(chain, t0, t1);
+  if (!dedupe(`${chain}:${kind === 'v4' ? (tokenCandidate ?? pair) : pair}`)) return;
 
   const token = nonQuoteToken(chain, t0, t1);
   if (!token) return; // quote/quote or unknown/unknown pair has no reliable token side
@@ -248,7 +252,7 @@ export function startListener() {
   for (const chain of ['base', 'ethereum'] as ChainKey[]) {
     const client = makeClient(chain);
     for (const f of CHAINS[chain].factories) {
-      const ev = f.kind === 'v2' ? EV.pairV2 : f.kind === 'aero' ? EV.poolAero : EV.poolV3;
+      const ev = f.kind === 'v2' ? EV.pairV2 : f.kind === 'aero' ? EV.poolAero : f.kind === 'v4' ? EV.initV4 : EV.poolV3;
       watchLogs(client, { chain, dex: f.name }, {
         address: getAddress(f.address),
         event: ev as any,

@@ -117,5 +117,35 @@
         "npm run stress: fee x slippage grid on 15m; ema_cross profitable at 20bps slip (+70.8), reversion strategies die >~15bps -> prefer trend for live"
       ]
     }
+  ],
+  "evidence": [
+    {
+      "node": "pool-edge-feasibility",
+      "ts": "2026-12-09",
+      "result": "poolstudy 48h scan Base legacy factories (UniV3 + Aerodrome classic): 3 new pools, median liquidity $8.47, 0 safety-pass. Legacy factory pool creation is near-zero: launch activity moved to modern factories (Slipstream/Clanker) not covered by watcher. Pool-edge via current factories is a dead end.",
+      "artifacts": [
+        "data/poolstudy.json",
+        "src/engine/poolstudy.ts"
+      ]
+    },
+    {
+      "node": "pool-edge-feasibility-v4",
+      "ts": "2026-12-14",
+      "result": "Extended scan to UniswapV4 PoolManager on Base: ~570 pool initializations/day vs ~6/day on UniV3 factory \u2014 UniV4 is the dominant launch venue. 8h scan: 191 launches, 80 with any liquidity, but the stream is dominated by spam/scam tokens (fake liquidity up to $2.6B, impersonation names: USOR OIL, Antropic, National Oil Asset Fund). Only 16/191 plausible-looking launches, median h24 change +0.7% \u2014 no naive edge; safety filtering would carry all the weight. Pool-edge remains unproven; needs after-launch price tracking, not snapshots.",
+      "artifacts": [
+        "data/poolstudy.json",
+        "src/engine/poolstudy.ts"
+      ]
+    },
+    {
+      "node": "univ4-factory-coverage",
+      "ts": "2026-12-15",
+      "result": "Listener now watches UniswapV4 PoolManager Initialize events on Base (the dominant launch venue, ~570/day). v4 uses currency0/currency1 args and shares one singleton pool address, so dedupe keys on the token instead of the pair. Native ETH zero-address added to quote tokens. Typecheck clean, 110/110 tests pass.",
+      "artifacts": [
+        "src/listener.ts",
+        "src/config.ts",
+        "src/filter.ts"
+      ]
+    }
   ]
 }
